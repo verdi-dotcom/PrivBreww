@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PrivBrew — Web Katalog & Pemesanan Minuman (Privacy-Focused Policy)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: { 50: '#FDFBF7', 100: '#FAF5EB', 200: '#F3E8D2' },
+                        espresso: { 800: '#3E2723', 900: '#261710' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #FAF5EB; }
+        ::-webkit-scrollbar-thumb { background: #D97706; border-radius: 9999px; }
+        .fade-in { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            body * { visibility: hidden !important; }
+            #printable-pickup-area, #printable-pickup-area * { visibility: visible !important; }
+            #printable-pickup-area { position: fixed; inset: 0; padding: 24px; background: #fff; }
+        }
+    </style>
+</head>
+<body class="bg-cream-50 text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-espresso-900">
+
+    <!-- Global Maintenance Mode Top Bar -->
+    <div id="maintenance-banner" class="hidden bg-rose-600 text-white text-xs sm:text-sm font-medium px-4 py-2.5 text-center shadow-md relative z-50">
+        <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+        <span><strong>MODE PEMELIHARAAN SISTEM AKTIF:</strong> Portal pemesanan pelanggan sementara ditutup oleh Super Admin untuk pemeliharaan server.</span>
+    </div>
+
+    <!-- Custom Toast Notification Container -->
+    <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+    <div class="min-h-screen flex flex-col">
+
+        <!-- TOP NAVBAR -->
+        <header id="top-navbar" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-amber-900/10 shadow-2xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <button onclick="toggleSidebar()" aria-label="Buka Navigasi" class="lg:hidden p-2.5 rounded-xl text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <a href="#" onclick="handleBrandClick(); return false;" class="flex items-center gap-2.5 group">
+                        <div id="brand-logo-box" class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition">
+                            <i class="fa-solid fa-mug-hot text-lg"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-display font-extrabold text-lg sm:text-xl text-espresso-900 tracking-tight">PrivBrew</span>
+                                <span id="navbar-workspace-badge" class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <i class="fa-solid fa-shield-halved text-[9px]"></i> Privacy-First
+                                </span>
+                            </div>
+                            <p id="navbar-subtitle" class="text-[11px] text-slate-500 hidden sm:block leading-none">Artisan Drinks &bull; Zero-Tracking Order</p>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Search Bar (Customer Roles Only) -->
+                <div id="navbar-search-container" class="hidden md:flex flex-1 max-w-md mx-4">
+                    <div class="relative w-full">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="global-search" oninput="handleGlobalSearch(this.value)" placeholder="Cari kopi, matcha, boba, kategori, atau menu..." class="w-full pl-10 pr-4 py-2 text-sm bg-cream-100/70 border border-amber-900/10 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <!-- Right Controls -->
+                <div class="flex items-center gap-2 sm:gap-2.5">
+                    <button id="demo-mailbox-nav-btn" onclick="openDemoMailboxModal()" title="Kotak Masuk Verifikasi Email (Demo SMTP)" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+                        <i class="fa-solid fa-envelope-open-text"></i>
+                        <span class="hidden xl:inline">Inbox 2FA</span>
+                    </button>
+
+                    <button onclick="openDocsModal()" title="Referensi Materi, Draft Kelompok 6, SRS & UU PDP" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition">
+                        <i class="fa-solid fa-book-open text-amber-600"></i>
+                        <span class="hidden md:inline">Referensi SRS</span>
+                    </button>
+
+                    <button id="nav-dp-badge" onclick="navigateTo('checkout')" title="Saldo Discount Point" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold hover:bg-amber-100 transition">
+                        <i class="fa-solid fa-coins text-amber-500"></i>
+                        <span id="nav-dp-value">0 DP</span>
+                    </button>
+
+                    <button id="nav-cart-btn" onclick="navigateTo('checkout')" aria-label="Keranjang Belanja" class="relative p-2.5 rounded-xl bg-cream-100 hover:bg-amber-100 text-espresso-900 transition">
+                        <i class="fa-solid fa-bag-shopping text-base"></i>
+                        <span id="nav-cart-count" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center shadow-xs">0</span>
+                    </button>
+
+                    <!-- Profile Bubble -->
+                    <div class="relative" id="profile-dropdown-wrapper">
+                        <button onclick="toggleProfileDropdown()" id="profile-bubble-btn" class="flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-full bg-espresso-900 text-white hover:bg-espresso-800 transition shadow-xs border border-amber-500/20">
+                            <div id="profile-avatar-icon" class="w-7 h-7 rounded-full bg-amber-500 text-espresso-900 font-bold text-xs flex items-center justify-center">
+                                <i class="fa-solid fa-user-secret"></i>
+                            </div>
+                            <div class="hidden sm:block text-left leading-tight">
+                                <div id="profile-bubble-name" class="text-xs font-semibold max-w-[115px] truncate">Pelanggan 01</div>
+                                <div id="profile-bubble-role" class="text-[10px] text-amber-300 font-medium">Guest (001)</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-amber-200/80 ml-0.5"></i>
+                        </button>
+
+                        <div id="profile-dropdown-menu" class="hidden absolute right-0 mt-2.5 w-72 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 fade-in">
+                            <div class="px-4 py-3 border-b border-slate-100 bg-cream-50/70 rounded-t-2xl">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="dd-user-name" class="font-bold text-sm text-espresso-900 truncate">Pelanggan 01</span>
+                                    <span id="dd-role-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0">001 &bull; Guest</span>
+                                </div>
+                                <p id="dd-user-sub" class="text-xs text-slate-500 mt-0.5 truncate">Sesi Anonim &bull; Email/HP: NULL</p>
+                                <div id="dd-dp-row" class="mt-2 pt-2 border-t border-amber-900/10 flex items-center justify-between text-xs">
+                                    <span class="text-slate-600">Discount Points:</span>
+                                    <span id="dd-dp-amount" class="font-bold text-amber-700">0 DP</span>
+                                </div>
+                            </div>
+                            <div id="dd-dynamic-links" class="py-1.5 px-1.5 space-y-0.5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 max-w-7xl w-full mx-auto flex">
+
+            <!-- LEFT SIDEBAR -->
+            <aside id="left-sidebar" class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] w-64 bg-white lg:bg-transparent border-r border-amber-900/10 lg:border-r-0 p-4 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out overflow-y-auto">
+                <div id="sidebar-nav-container" class="space-y-6"></div>
+                <div id="sidebar-footer-card" class="mt-6 p-3.5 rounded-2xl bg-gradient-to-br from-espresso-900 to-slate-900 text-white shadow-sm">
+                    <div class="flex items-center gap-2 text-amber-400 text-xs font-bold mb-1">
+                        <i class="fa-solid fa-lock"></i>
+                        <span id="sidebar-footer-title">Privacy-Focused Active</span>
+                    </div>
+                    <p id="sidebar-privacy-note" class="text-[11px] text-slate-300 leading-relaxed">
+                        Anda berbelanja sebagai <strong>Pelanggan 01</strong>. Tanpa email, tanpa nomor HP tersimpan permanen.
+                    </p>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 pb-24">
+
+                <!-- MAINTENANCE OVERLAY -->
+                <section id="page-maintenance" class="page-view hidden fade-in">
+                    <div class="max-w-xl mx-auto bg-white rounded-3xl border border-rose-200 p-8 text-center shadow-sm space-y-4 my-8">
+                        <div class="w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-3xl">
+                            <i class="fa-solid fa-screwdriver-wrench"></i>
+                        </div>
+                        <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                            HTTP 503 &bull; System Maintenance
+                        </span>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Portal Pelanggan Sedang Dalam Pemeliharaan</h1>
+                        <p class="text-sm text-slate-600 leading-relaxed">
+                            Super Admin telah mengaktifkan <strong>Maintenance Mode</strong> untuk pembaruan rutin sistem dan audit keamanan basis data. Layanan katalog dan pemesanan akan segera kembali normal.
+                        </p>
+                        <div class="pt-2 flex flex-wrap justify-center gap-3">
+                            <button onclick="navigateTo('login')" class="px-5 py-2.5 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-key mr-1.5"></i> Login Sebagai Admin / Super Admin
+                            </button>
+                            <button onclick="openDocsModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                Lihat Referensi SRS
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CUSTOMER PAGE 1: KATALOG -->
+                <section id="page-catalog" class="page-view hidden space-y-6 fade-in">
+                    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-espresso-900 via-espresso-800 to-amber-900 text-white p-6 sm:p-8 shadow-md">
+                        <div class="relative z-10 max-w-2xl space-y-3">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/15 text-amber-300 text-xs font-semibold">
+                                <i class="fa-solid fa-user-secret"></i>
+                                <span id="hero-role-pill">Otomatis Mode Tamu Anonim (ROLE_ID: 001)</span>
+                            </div>
+                            <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+                                Pesan Minuman Favoritmu Tanpa Mengorbankan Privasi Data.
+                            </h1>
+                            <p class="text-sm text-amber-100/90 leading-relaxed">
+                                Langsung pesan sebagai <strong id="hero-guest-label" class="text-white underline decoration-amber-400">Pelanggan 01</strong> tanpa registrasi, atau daftar Member dengan <strong>Verifikasi Email 2-Langkah</strong> untuk kumpulkan <strong>Discount Points (DP)</strong>.
+                            </p>
+                            <div class="pt-2 flex flex-wrap items-center gap-3">
+                                <a href="#menu-grid-anchor" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-espresso-900 font-bold text-sm transition shadow-sm">
+                                    Jelajahi Menu
+                                </a>
+                                <button id="hero-auth-cta" onclick="navigateTo('login')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm border border-white/20 transition">
+                                    <i class="fa-solid fa-right-to-bracket text-amber-300 mr-1.5"></i> Login Member / Staff / Admin
+                                </button>
+                                <button onclick="openLiveChat()" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-semibold text-sm border border-emerald-400/30 transition">
+                                    <i class="fa-solid fa-headset mr-1.5"></i> Live Chat CS
+                                </button>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-mug-hot hidden md:block absolute -right-6 -bottom-8 text-[180px] text-white/5 pointer-events-none"></i>
+                    </div>
+
+                    <!-- Personalized Recommendation (LoggedIn_User 002 only) -->
+                    <div id="personalized-section" class="hidden bg-amber-50/80 border border-amber-200/80 rounded-2xl p-5 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-amber-500 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                                <div>
+                                    <h2 class="font-display font-bold text-base text-espresso-900">Rekomendasi Untukmu, <span id="rec-user-name">Member</span></h2>
+                                    <p class="text-xs text-slate-600">Personalized Display berdasarkan preferensi menu favorit (FR-10).</p>
+                                </div>
+                            </div>
+                            <span class="text-xs font-semibold text-amber-800 bg-amber-200/60 px-2.5 py-1 rounded-full">Member Perk</span>
+                        </div>
+                        <div id="personalized-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+                    </div>
+
+                    <!-- Mobile Search -->
+                    <div class="md:hidden">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="mobile-search" oninput="handleGlobalSearch(this.value)" placeholder="Cari menu katalog..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Category Filter Tabs -->
+                    <div id="menu-grid-anchor" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+                        <div class="text-xs text-slate-500 font-medium shrink-0">
+                            Menampilkan <span id="product-count-label" class="font-bold text-espresso-900">0</span> item katalog
+                        </div>
+                    </div>
+
+                    <!-- Product Grid -->
+                    <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </section>
+
+                <!-- CUSTOMER PAGE 2: CHECKOUT -->
+                <section id="page-checkout" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Ordering &amp; Checkout</h1>
+                            <p class="text-sm text-slate-500">Periksa kembali kustomisasi item dan pilih metode pembayaran QRIS / Transfer Bank.</p>
+                        </div>
+                        <button onclick="navigateTo('catalog')" class="self-start sm:self-auto text-sm font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrow-left"></i> Tambah Menu Lain
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                                    <h2 class="font-display font-bold text-base text-espresso-900">
+                                        <i class="fa-solid fa-bag-shopping text-amber-600 mr-2"></i>Daftar Item Dipesan
+                                    </h2>
+                                    <button onclick="clearCart()" id="clear-cart-btn" class="text-xs font-medium text-rose-600 hover:underline">Kosongkan Keranjang</button>
+                                </div>
+                                <div id="cart-items-container" class="space-y-3.5"></div>
+                            </div>
+
+                            <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 flex items-start gap-3">
+                                <i class="fa-solid fa-shield-halved text-emerald-600 text-lg mt-0.5"></i>
+                                <div class="text-xs text-emerald-900 leading-relaxed">
+                                    <p class="font-bold mb-0.5">Jaminan Privacy-Focused Policy (UU PDP No. 27/2022)</p>
+                                    <p id="co-privacy-policy-note">
+                                        Sebagai <strong>Guest User</strong>, Anda bebas memakai nama generik (<em>Pelanggan 01</em>) dan kolom Email/No. HP bersifat <strong>Opsional (Non-Essential)</strong>. Untuk <strong>Logged-in Member</strong>, kontak invoice wajib diisi guna sinkronisasi nota &amp; poin DP.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5">
+                            <form id="checkout-form" onsubmit="submitOrder(event)" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                                <h2 class="font-display font-bold text-base text-espresso-900 pb-3 border-b border-slate-100">
+                                    Rincian Pemesan &amp; Pembayaran
+                                </h2>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Metode Pengambilan</label>
+                                    <div class="grid grid-cols-2 gap-2.5">
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="fulfillment" value="Pickup di Gerai" checked onchange="toggleDeliveryAddress()" class="peer sr-only">
+                                            <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-amber-600 peer-checked:bg-amber-50/70 text-center transition">
+                                                <i class="fa-solid fa-store text-amber-600 mb-1 block"></i>
+                                                <span class="text-xs font-bold text-slate-800">Pickup di Gerai</span>
+                                                <span class="block text-[10px] text-emerald-700 font-medium">Dapat QR &amp; Barcode</span>
+                                            </div>
+                                        </label>
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="fulfillment" value="Delivery Kurir" onchange="toggleDeliveryAddress()" class="peer sr-only">
+                                            <div class="p-3 rounded-xl border border-slate-200 peer-checked:border-amber-600 peer-checked:bg-amber-50/70 text-center transition">
+                                                <i class="fa-solid fa-motorcycle text-amber-600 mb-1 block"></i>
+                                                <span class="text-xs font-bold text-slate-800">Delivery Kurir</span>
+                                                <span class="block text-[10px] text-slate-500">+Rp 5.000 ongkir</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div id="delivery-address-box" class="hidden">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alamat Pengantaran <span class="text-rose-500">*</span></label>
+                                    <textarea id="co-address" rows="2" placeholder="Masukkan alamat lengkap pengantaran..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                                </div>
+
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label class="text-xs font-semibold text-slate-700">Nama Pemesan <span class="text-slate-400 font-normal">(Boleh Anonim)</span></label>
+                                        <button type="button" onclick="resetToGenericName()" class="text-[11px] font-semibold text-amber-700 hover:underline">Pakai Nama Anonim</button>
+                                    </div>
+                                    <input type="text" id="co-name" required value="Pelanggan 01" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                </div>
+
+                                <!-- Email / No. HP untuk Kirim Invoice: Non-Essential for Guest, Essential for Logged-in -->
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <label class="block text-xs font-semibold text-slate-700">
+                                            Email / No. HP untuk Kirim Invoice
+                                            <span id="co-contact-req-star" class="text-rose-500 hidden">*</span>
+                                        </label>
+                                        <span id="co-contact-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                            Opsional (Guest)
+                                        </span>
+                                    </div>
+                                    <input type="text" id="co-contact" placeholder="Opsional bagi Guest — kosongkan untuk privasi maksimal" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <p id="co-contact-hint" class="text-[11px] text-slate-400 mt-1">
+                                        Non-essential untuk Guest: Anda dapat langsung memantau Order ID &amp; QR/Barcode di Transaction History tanpa mengisi kontak.
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Pembayaran</label>
+                                    <select id="co-payment" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        <option value="QRIS Dinamis (Auto-Verify)">QRIS Dinamis (GoPay, OVO, DANA, M-Banking)</option>
+                                        <option value="Transfer Bank BCA">Transfer Bank BCA</option>
+                                        <option value="Transfer Bank Mandiri">Transfer Bank Mandiri</option>
+                                        <option value="GoPay / E-Wallet">GoPay / E-Wallet</option>
+                                    </select>
+                                </div>
+
+                                <div id="co-dp-box" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold text-espresso-900 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-coins text-amber-600"></i> Tukar Discount Point (DP)
+                                        </span>
+                                        <span id="co-dp-balance" class="text-xs font-bold text-amber-700">0 DP</span>
+                                    </div>
+                                    <div id="co-dp-guest-msg" class="text-[11px] text-slate-600">
+                                        Fitur poin hanya untuk Logged-in User (ROLE_ID 002). <button type="button" onclick="navigateTo('login')" class="text-amber-700 font-bold underline">Login sekarang</button> untuk kumpulkan poin.
+                                    </div>
+                                    <div id="co-dp-member-controls" class="hidden">
+                                        <label class="flex items-center gap-2.5 cursor-pointer text-xs text-slate-700">
+                                            <input type="checkbox" id="co-use-dp" onchange="renderCheckoutSummary()" class="rounded text-amber-600 focus:ring-amber-500">
+                                            <span id="co-dp-redeem-label">Gunakan 100 DP</span>
+                                        </label>
+                                        <p id="co-dp-min-note" class="text-[11px] text-slate-500 mt-1">Minimal penukaran 100 DP.</p>
+                                    </div>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-100 space-y-2 text-sm">
+                                    <div class="flex justify-between text-slate-600">
+                                        <span>Subtotal Produk</span>
+                                        <span id="co-subtotal" class="font-medium">Rp 0</span>
+                                    </div>
+                                    <div id="co-delivery-fee-row" class="hidden justify-between text-slate-600">
+                                        <span>Ongkos Kirim Kurir</span>
+                                        <span class="font-medium">Rp 5.000</span>
+                                    </div>
+                                    <div id="co-discount-row" class="hidden justify-between text-emerald-600 font-medium">
+                                        <span>Potongan Discount Point</span>
+                                        <span id="co-discount">- Rp 0</span>
+                                    </div>
+                                    <div class="flex justify-between text-base font-extrabold text-espresso-900 pt-2 border-t border-dashed border-slate-200">
+                                        <span>Total Tagihan</span>
+                                        <span id="co-final-total" class="text-amber-700">Rp 0</span>
+                                    </div>
+                                    <p id="co-earned-preview" class="hidden text-[11px] text-emerald-700 font-medium text-right">
+                                        + Estimasi dapat <strong id="co-points-earned">0</strong> DP setelah pesanan selesai
+                                    </p>
+                                </div>
+
+                                <button type="submit" id="submit-order-btn" class="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-lock"></i> Buat Pesanan &amp; Lanjut Bayar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CUSTOMER PAGE 3: TRANSACTION HISTORY + QR PICKUP + REFUND -->
+                <section id="page-history" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Transaction History, QR Pickup &amp; Refund</h1>
+                            <p class="text-sm text-slate-500">Pantau status pesanan, tunjukkan QR/Barcode Alternative Order ID saat pickup di gerai, atau ajukan Refund.</p>
+                        </div>
+                        <button onclick="navigateTo('catalog')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition self-start">
+                            + Pesan Menu Baru
+                        </button>
+                    </div>
+
+                    <div id="history-filter-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+                    <div id="orders-history-list" class="space-y-4"></div>
+                </section>
+
+                <!-- CUSTOMER PAGE 4: ANONYMOUS REVIEWS -->
+                <section id="page-reviews" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Ulasan Produk Berbasis Order ID</h1>
+                        <p class="text-sm text-slate-500">Berikan ulasan tanpa wajib login (FR-07 &amp; FR-08). Identitas pengulas disamarkan otomatis demi privasi.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5">
+                            <form onsubmit="submitAnonymousReview(event)" class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-2xs space-y-4">
+                                <h2 class="font-display font-bold text-base text-espresso-900 pb-3 border-b border-slate-100">Tulis Ulasan Anonim</h2>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Order ID / Invoice Pesanan Selesai <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="rev-invoice-input" oninput="validateReviewInvoice(this.value)" required placeholder="Contoh: INV-202611-0001" class="w-full px-3.5 py-2 text-sm font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <p id="rev-invoice-hint" class="text-[11px] text-slate-500 mt-1">Hanya pesanan berstatus <strong>Completed</strong> yang dapat diulas.</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Produk dari Pesanan</label>
+                                    <select id="rev-product-select" required class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        <option value="">-- Masukkan Order ID yang valid dahulu --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Penilaian Rasa &amp; Layanan</label>
+                                    <div class="flex items-center gap-2" id="star-rating-buttons">
+                                        <button type="button" onclick="setReviewRating(1)" data-star="1" class="star-btn text-2xl text-amber-400 hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" onclick="setReviewRating(2)" data-star="2" class="star-btn text-2xl text-amber-400 hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" onclick="setReviewRating(3)" data-star="3" class="star-btn text-2xl text-amber-400 hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" onclick="setReviewRating(4)" data-star="4" class="star-btn text-2xl text-amber-400 hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+                                        <button type="button" onclick="setReviewRating(5)" data-star="5" class="star-btn text-2xl text-amber-400 hover:scale-110 transition"><i class="fa-solid fa-star"></i></button>
+                                    </div>
+                                    <input type="hidden" id="rev-rating-value" value="5">
+                                </div>
+                                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-semibold text-slate-700">Mode Privasi Nama Publik:</span>
+                                        <select id="rev-mask-mode" onchange="updateReviewMaskPreview()" class="text-xs border border-slate-200 rounded-lg px-2 py-1 bg-white">
+                                            <option value="anonim">Tampilkan "Anonim"</option>
+                                            <option value="masked">Samarkan Inisial (Misal: S***a)</option>
+                                        </select>
+                                    </div>
+                                    <div class="text-xs text-slate-500 flex items-center justify-between">
+                                        <span>Pratinjau di Halaman Publik:</span>
+                                        <span id="rev-mask-preview" class="font-bold text-espresso-900 bg-white px-2.5 py-0.5 rounded-md border">Anonim</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Komentar / Saran <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                                    <textarea id="rev-text" rows="3" placeholder="Bagikan impresi rasa atau kecepatan layanan..." class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                                </div>
+                                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm transition">
+                                    Kirim Ulasan Terlindungi
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                                    <h2 class="font-display font-bold text-base text-espresso-900">Ulasan Pelanggan Terverifikasi</h2>
+                                    <span class="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full font-semibold">
+                                        <i class="fa-solid fa-eye-slash mr-1"></i> Identity Masking Aktif
+                                    </span>
+                                </div>
+                                <div id="public-reviews-list" class="space-y-3.5"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CUSTOMER PAGE 5: SETTINGS & PRIVACY -->
+                <section id="page-settings" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Settings &amp; Kontrol Privasi</h1>
+                        <p class="text-sm text-slate-500">Kelola informasi sesi Anda, status verifikasi email, dan kontrol privasi UU PDP.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                            <h2 class="font-display font-bold text-base text-espresso-900 pb-3 border-b border-slate-100">Informasi Sesi Saat Ini</h2>
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500">User ID / Session</span>
+                                    <span id="set-user-id" class="font-mono font-bold text-slate-800">#GUEST</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500">Role Hak Akses</span>
+                                    <span id="set-role-name" class="font-bold text-amber-700">001 &bull; Guest_User</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500">Nama Tampilan</span>
+                                    <span id="set-user-name" class="font-semibold text-slate-800">Pelanggan 01</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500">Email &amp; Status 2FA</span>
+                                    <span id="set-user-contact" class="font-mono text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">NULL (Terlindungi)</span>
+                                </div>
+                                <div class="flex justify-between py-1.5 border-b border-slate-50">
+                                    <span class="text-slate-500">IS_PRIVACY_AGREED</span>
+                                    <span id="set-privacy-agreed" class="font-mono text-xs font-bold text-slate-700">false (Anonim)</span>
+                                </div>
+                                <div class="flex justify-between py-1.5">
+                                    <span class="text-slate-500">Saldo Discount Point (DP)</span>
+                                    <span id="set-user-dp" class="font-bold text-amber-700">0 DP</span>
+                                </div>
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-100 space-y-2">
+                                <label class="block text-xs font-semibold text-slate-700">Ubah Nama Panggilan Sesi</label>
+                                <div class="flex gap-2">
+                                    <input type="text" id="set-edit-name" placeholder="Nama baru..." class="flex-1 px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    <button onclick="updateSessionDisplayName()" class="px-4 py-2 rounded-xl bg-espresso-900 text-white text-xs font-bold hover:bg-espresso-800 transition">Simpan</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                            <h2 class="font-display font-bold text-base text-espresso-900 pb-3 border-b border-slate-100">Kebijakan &amp; Kontrol Privasi</h2>
+                            <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+                                <div class="p-3.5 rounded-xl bg-cream-50 border border-amber-900/10">
+                                    <p class="font-bold text-espresso-900 mb-1"><i class="fa-solid fa-database text-amber-600 mr-1.5"></i> Prinsip Data Minimization</p>
+                                    <p>Guest User dapat bertransaksi tanpa wajib menyerahkan email/no. HP. Sesi Guest terisolasi dan dapat direset kapan saja.</p>
+                                </div>
+                                <div class="p-3.5 rounded-xl bg-cream-50 border border-amber-900/10">
+                                    <p class="font-bold text-espresso-900 mb-1"><i class="fa-solid fa-envelope-circle-check text-amber-600 mr-1.5"></i> 2-Step Verification Email Member</p>
+                                    <p>Setiap pendaftaran akun Member wajib melewati verifikasi kode OTP 6-digit ke Email sebelum akun dibuat di basis data.</p>
+                                </div>
+                            </div>
+                            <div class="pt-2 space-y-2">
+                                <button id="set-upgrade-btn" onclick="navigateTo('login')" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">
+                                    <i class="fa-solid fa-user-plus mr-1.5"></i> Daftar / Login sebagai Member
+                                </button>
+                                <button onclick="wipeLocalGuestData()" class="w-full py-2.5 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">
+                                    <i class="fa-solid fa-trash-can mr-1.5"></i> Hapus Sesi Lokal &amp; Reset ke Guest Anonim Baru
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AUTH PAGE: LOGIN + 2-STEP EMAIL VERIFICATION REGISTER -->
+                <section id="page-login" class="page-view hidden space-y-6 fade-in">
+                    <div class="max-w-4xl mx-auto space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-espresso-900">Portal Autentikasi, CAPTCHA &amp; 2FA Email</h1>
+                                <p class="text-sm text-slate-500">Masuk sesuai Role atau daftar Member baru dengan Verifikasi Email 2-Langkah.</p>
+                            </div>
+                            <button onclick="logoutToGuest()" class="self-start px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                <i class="fa-solid fa-user-secret mr-1.5"></i> Lanjut sebagai Guest (Tanpa Login)
+                            </button>
+                        </div>
+
+                        <!-- Demo Credentials Helper -->
+                        <div class="bg-white rounded-2xl border border-amber-200 p-5 shadow-2xs space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h2 class="font-display font-bold text-xs uppercase tracking-wider text-amber-800">
+                                    <i class="fa-solid fa-wand-sparkles mr-1.5"></i> Isi Otomatis Akun Demo Terverifikasi (Lalu Ketik CAPTCHA Server)
+                                </h2>
+                                <span class="text-[11px] text-slate-500">Klik kartu untuk mengisi form login</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <button type="button" onclick="fillDemoCredentials('member')" class="p-3.5 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/50 text-left transition group">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">002 &bull; Member</span>
+                                        <i class="fa-solid fa-arrow-down text-xs text-slate-400 group-hover:text-amber-600"></i>
+                                    </div>
+                                    <div class="font-bold text-sm text-espresso-900">Syarifudin Bejana</div>
+                                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">syarifudin@privbrew.id</p>
+                                </button>
+                                <button type="button" onclick="fillDemoCredentials('staff')" class="p-3.5 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50/50 text-left transition group">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold text-blue-800 bg-blue-100 px-2 py-0.5 rounded">003 &bull; Staff Admin</span>
+                                        <i class="fa-solid fa-arrow-down text-xs text-slate-400 group-hover:text-blue-600"></i>
+                                    </div>
+                                    <div class="font-bold text-sm text-espresso-900">Admin Gerai (Naila)</div>
+                                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">staff@privbrew.id</p>
+                                </button>
+                                <button type="button" onclick="fillDemoCredentials('superadmin')" class="p-3.5 rounded-xl border border-slate-200 hover:border-purple-500 hover:bg-purple-50/50 text-left transition group">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span class="text-xs font-bold text-purple-800 bg-purple-100 px-2 py-0.5 rounded">004 &bull; Super Admin</span>
+                                        <i class="fa-solid fa-arrow-down text-xs text-slate-400 group-hover:text-purple-600"></i>
+                                    </div>
+                                    <div class="font-bold text-sm text-espresso-900">Super Admin (Faiz)</div>
+                                    <p class="text-[11px] text-slate-500 font-mono mt-0.5">root@privbrew.id</p>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+                            <div class="grid grid-cols-2 border-b border-slate-100">
+                                <button id="tab-login-btn" onclick="switchAuthTab('login')" class="py-3.5 text-sm font-bold text-amber-700 border-b-2 border-amber-600 bg-amber-50/30 transition">
+                                    Login Akun
+                                </button>
+                                <button id="tab-register-btn" onclick="switchAuthTab('register')" class="py-3.5 text-sm font-bold text-slate-500 hover:text-slate-800 transition">
+                                    Daftar Member Baru (2-Step Email)
+                                </button>
+                            </div>
+
+                            <!-- LOGIN FORM -->
+                            <form id="auth-login-form" onsubmit="handleManualLogin(event)" class="p-6 space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Email atau Nomor HP</label>
+                                        <input type="text" id="login-identifier" required placeholder="staff@privbrew.id / root@privbrew.id" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi</label>
+                                        <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+                                </div>
+
+                                <!-- SERVER CAPTCHA -->
+                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-robot text-amber-600"></i>
+                                            <span>Verifikasi Keamanan CAPTCHA Server (Anti-Bot)</span>
+                                        </label>
+                                        <button type="button" onclick="loadCaptcha('login')" class="text-xs font-bold text-amber-700 hover:text-amber-800 flex items-center gap-1">
+                                            <i class="fa-solid fa-rotate"></i> Refresh Kode
+                                        </button>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                        <div id="login-captcha-box" class="bg-white border border-slate-300 rounded-xl p-1.5 flex items-center justify-center shadow-2xs shrink-0 min-w-[188px] min-h-[60px]"></div>
+                                        <div class="flex-1">
+                                            <input type="text" id="login-captcha-input" required maxlength="6" autocomplete="off" placeholder="Ketik 6 karakter kode di samping..." class="w-full px-3.5 py-2.5 text-sm font-mono tracking-widest uppercase border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                            <p id="login-captcha-error" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="w-full py-3 rounded-xl bg-espresso-900 hover:bg-espresso-800 text-white font-bold text-sm transition shadow-sm">
+                                    <i class="fa-solid fa-shield-check mr-1.5"></i> Verifikasi CAPTCHA &amp; Masuk
+                                </button>
+                            </form>
+
+                            <!-- REGISTER FORM (STEP 1 + STEP 2 EMAIL 2FA) -->
+                            <div id="auth-register-wrapper" class="hidden p-6 space-y-5">
+                                <!-- Stepper Indicator -->
+                                <div class="flex items-center justify-center gap-3 text-xs font-bold">
+                                    <span id="reg-step1-pill" class="px-3 py-1 rounded-full bg-amber-600 text-white">1. Data &amp; Persetujuan</span>
+                                    <i class="fa-solid fa-arrow-right text-slate-300"></i>
+                                    <span id="reg-step2-pill" class="px-3 py-1 rounded-full bg-slate-100 text-slate-500">2. Verifikasi Email (2FA)</span>
+                                </div>
+
+                                <!-- STEP 1: REGISTER DETAILS -->
+                                <form id="auth-register-form" onsubmit="handleRegisterStep1(event)" class="space-y-4">
+                                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-espresso-900 space-y-1.5">
+                                        <div class="font-bold text-amber-900 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                                            <span>Privacy Warning &amp; Verifikasi Email Wajib (2-Step Verification)</span>
+                                        </div>
+                                        <p class="leading-relaxed text-slate-700">
+                                            Akun Member <strong>belum akan dibuat secara resmi</strong> sebelum Anda memverifikasi kode OTP 6-digit yang dikirim ke alamat Email Anda. Data pribadi Anda dilindungi sesuai UU PDP No. 27/2022.
+                                        </p>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="reg-name" required placeholder="Andi Pratama" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Aktif (Untuk Verifikasi 2FA) <span class="text-rose-500">*</span></label>
+                                            <input type="email" id="reg-email" required placeholder="andi@email.com" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor HP <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                                            <input type="text" id="reg-phone" placeholder="0812xxxx" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-slate-700 mb-1">Kata Sandi (Bcrypt) <span class="text-rose-500">*</span></label>
+                                            <input type="password" id="reg-pass" required minlength="4" placeholder="Minimal 4 karakter" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <div id="register-captcha-box" class="bg-white border border-slate-300 rounded-lg p-1 min-w-[180px] min-h-[52px] flex items-center justify-center"></div>
+                                            <button type="button" onclick="loadCaptcha('register')" title="Refresh CAPTCHA" class="p-2.5 rounded-xl bg-white border border-slate-200 text-amber-700 hover:bg-amber-50">
+                                                <i class="fa-solid fa-rotate"></i>
+                                            </button>
+                                        </div>
+                                        <input type="text" id="register-captcha-input" required maxlength="6" autocomplete="off" placeholder="Ketik kode CAPTCHA..." class="flex-1 px-3.5 py-2 text-sm font-mono tracking-widest uppercase border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+
+                                    <label class="flex items-start gap-2.5 cursor-pointer pt-1">
+                                        <input type="checkbox" id="reg-privacy-consent" required class="mt-0.5 rounded text-amber-600 focus:ring-amber-500">
+                                        <span class="text-xs text-slate-700 leading-relaxed">
+                                            Saya telah membaca dan menyetujui <strong>Privacy Disclaimer</strong> di atas (<code>IS_PRIVACY_AGREED = true</code>).
+                                        </span>
+                                    </label>
+
+                                    <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm transition">
+                                        <i class="fa-solid fa-paper-plane mr-1.5"></i> Kirim Kode Verifikasi ke Email (Langkah 1/2)
+                                    </button>
+                                </form>
+
+                                <!-- STEP 2: EMAIL OTP VERIFICATION -->
+                                <form id="auth-register-otp-form" onsubmit="handleRegisterStep2Verify(event)" class="hidden space-y-4">
+                                    <div class="p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                                        <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto text-xl">
+                                            <i class="fa-solid fa-envelope-circle-check"></i>
+                                        </div>
+                                        <h3 class="font-display font-bold text-base text-emerald-950">Masukkan Kode Verifikasi 6-Digit</h3>
+                                        <p class="text-xs text-emerald-900">
+                                            Kode verifikasi telah dikirim ke <strong id="otp-target-email">-</strong>. Akun Anda akan resmi dibuat setelah kode ini berhasil diverifikasi.
+                                        </p>
+                                        <div id="otp-demo-banner" class="hidden mt-2 p-2.5 rounded-xl bg-white border border-amber-300 text-xs text-amber-900">
+                                            <span class="font-bold">Mode Demo (SMTP belum dikonfigurasi):</span> Kode OTP Anda adalah
+                                            <code id="otp-demo-code" class="font-mono font-extrabold text-sm bg-amber-100 px-2 py-0.5 rounded ml-1">------</code>
+                                            <button type="button" onclick="openDemoMailboxModal()" class="ml-2 underline font-bold text-amber-700">Buka Inbox Demo</button>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1 text-center">Kode OTP Email (6 Digit)</label>
+                                        <input type="text" id="reg-otp-input" required maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" class="w-full max-w-xs mx-auto block text-center text-2xl font-mono font-extrabold tracking-[0.5em] px-4 py-3 border-2 border-amber-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                                    </div>
+
+                                    <div class="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto">
+                                        <button type="submit" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+                                            <i class="fa-solid fa-check-double mr-1.5"></i> Verifikasi &amp; Buat Akun (+50 DP)
+                                        </button>
+                                        <button type="button" onclick="resendRegisterOtp()" class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                                            Kirim Ulang Kode
+                                        </button>
+                                    </div>
+
+                                    <div class="text-center">
+                                        <button type="button" onclick="backToRegisterStep1()" class="text-xs text-slate-500 hover:text-slate-800 underline">
+                                            &larr; Ubah alamat email / kembali ke Langkah 1
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STAFF PAGE 1: ANALYTICS -->
+                <section id="page-staff-analytics" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full mb-1">
+                                <i class="fa-solid fa-user-tie"></i> Workspace Staff / Admin (ROLE_ID: 003)
+                            </div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Dashboard Analitik Penjualan</h1>
+                            <p class="text-sm text-slate-500">Ringkasan omzet bersih (tidak termasuk order refunded), status pesanan, dan menu terlaris.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="navigateTo('staff-orders')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition">
+                                <i class="fa-solid fa-clipboard-check mr-1.5"></i> Kelola Pesanan &amp; Refund
+                            </button>
+                            <button onclick="navigateTo('staff-chat')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition">
+                                <i class="fa-solid fa-headset mr-1.5"></i> Buka Live Chat CS
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <p class="text-xs text-slate-500 font-medium">Total Omzet Bersih</p>
+                            <p id="stat-revenue" class="font-display text-xl font-extrabold text-espresso-900 mt-1">Rp 0</p>
+                            <span class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check"></i> Completed (Excl. Refunded)</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <p class="text-xs text-slate-500 font-medium">Pesanan Aktif</p>
+                            <p id="stat-active-orders" class="font-display text-xl font-extrabold text-amber-600 mt-1">0</p>
+                            <span class="text-[11px] text-slate-500">Pending / Processing</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <p class="text-xs text-slate-500 font-medium">Antrean Refund / Selesai</p>
+                            <p id="stat-refund-summary" class="font-display text-xl font-extrabold text-rose-600 mt-1">0 / 0</p>
+                            <span class="text-[11px] text-slate-500">Pending / Approved</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <p class="text-xs text-slate-500 font-medium">Minuman Terlaris</p>
+                            <p id="stat-bestseller" class="font-display text-base font-extrabold text-espresso-900 mt-1 truncate">-</p>
+                            <span class="text-[11px] text-blue-700 font-semibold">Top Best Seller</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                            <h2 class="font-display font-bold text-base text-espresso-900">Distribusi Status Pesanan</h2>
+                            <div id="staff-status-bars" class="space-y-3 text-xs"></div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                            <h2 class="font-display font-bold text-base text-espresso-900">Peringkat Menu Terlaris</h2>
+                            <div id="staff-top-products-list" class="space-y-2.5 text-xs"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STAFF PAGE 2: ORDERS, QR/BARCODE SCANNER & REFUND QUEUE -->
+                <section id="page-staff-orders" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Manajemen Pesanan, QR Pickup &amp; Refund</h1>
+                            <p class="text-sm text-slate-500">Verifikasi pembayaran, scan QR/Barcode pickup di gerai, dan proses pengajuan refund pelanggan.</p>
+                        </div>
+                        <button onclick="openPickupScannerModal()" class="px-4 py-2.5 rounded-xl bg-espresso-900 hover:bg-amber-600 text-white font-bold text-xs shadow-sm transition self-start flex items-center gap-2">
+                            <i class="fa-solid fa-qrcode"></i> Verifikasi QR / Barcode Pickup
+                        </button>
+                    </div>
+
+                    <!-- Refund Queue Card -->
+                    <div class="bg-white rounded-2xl border border-rose-200/80 p-5 shadow-2xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-display font-bold text-base text-espresso-900 flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-left text-rose-600"></i> Antrean Pengajuan Refund Pelanggan
+                            </h2>
+                            <span id="staff-refund-pending-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">0 Pending</span>
+                        </div>
+                        <div id="staff-refunds-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Orders Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <h2 class="font-display font-bold text-base text-espresso-900">Daftar Semua Pesanan</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50/70">
+                                        <th class="py-3 px-3 rounded-tl-xl">Order ID &amp; QR Code</th>
+                                        <th class="py-3 px-3">Pemesan &amp; Kontak</th>
+                                        <th class="py-3 px-3">Item &amp; Kustomisasi</th>
+                                        <th class="py-3 px-3">Total &amp; Metode</th>
+                                        <th class="py-3 px-3">Status</th>
+                                        <th class="py-3 px-3 rounded-tr-xl text-right">Tindakan Staff</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staff-orders-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STAFF PAGE 3: CATEGORIES CRUD & CATALOG ITEMS CRUD -->
+                <section id="page-staff-products" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Manajemen Kategori &amp; Katalog Produk</h1>
+                            <p class="text-sm text-slate-500">Tambah/edit/hapus kategori minuman maupun item apa pun ke dalam katalog (FR-12).</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="openCategoryModal()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm transition">
+                                <i class="fa-solid fa-folder-plus mr-1.5"></i> Tambah Kategori Baru
+                            </button>
+                            <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition">
+                                <i class="fa-solid fa-plus mr-1.5"></i> Tambah Item ke Katalog
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Categories CRUD Panel -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-display font-bold text-base text-espresso-900">
+                                <i class="fa-solid fa-tags text-amber-600 mr-2"></i>Kategori Katalog (Add / Edit / Create)
+                            </h2>
+                            <span class="text-xs text-slate-500" id="staff-category-count">0 Kategori</span>
+                        </div>
+                        <div id="staff-categories-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                    </div>
+
+                    <!-- Products / Catalog Items Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
+                        <h2 class="font-display font-bold text-base text-espresso-900">Daftar Item Katalog</h2>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50/70">
+                                        <th class="py-3 px-3 rounded-tl-xl">Item Katalog</th>
+                                        <th class="py-3 px-3">Kategori (Slug)</th>
+                                        <th class="py-3 px-3">Harga Dasar</th>
+                                        <th class="py-3 px-3">Opsi Racik</th>
+                                        <th class="py-3 px-3">Status Stok</th>
+                                        <th class="py-3 px-3 rounded-tr-xl text-right">Aksi CRUD</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staff-products-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STAFF PAGE 4: LIVE CHAT CS PANEL -->
+                <section id="page-staff-chat" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Live Chat Pelanggan &amp; Layanan Bantuan</h1>
+                        <p class="text-sm text-slate-500">Balas pesan Customer Service, Account Service, dan Feedback dari Guest maupun Member secara real-time.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Thread List -->
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3">
+                            <div class="flex flex-wrap gap-1.5" id="staff-chat-filter-tabs"></div>
+                            <div id="staff-chat-thread-list" class="space-y-2 max-h-[520px] overflow-y-auto pr-1"></div>
+                        </div>
+
+                        <!-- Active Chat Room -->
+                        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-2xs flex flex-col h-[600px] overflow-hidden">
+                            <div id="staff-chat-room-header" class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                                <div class="text-xs text-slate-500">Pilih percakapan di sebelah kiri untuk membalas pelanggan.</div>
+                            </div>
+                            <div id="staff-chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-cream-50/40"></div>
+                            <form id="staff-chat-reply-form" onsubmit="sendStaffChatReply(event)" class="p-3.5 border-t border-slate-100 bg-white hidden space-y-2">
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" onclick="insertStaffQuickReply('Halo Kak! Terima kasih sudah menghubungi PrivBrew. Pesanan Anda sedang kami cek ya.')" class="text-[10px] px-2 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-semibold">Template: Sedang Dicek</button>
+                                    <button type="button" onclick="insertStaffQuickReply('Pesanan Anda sudah selesai diracik dan siap di-pickup di gerai menggunakan QR/Barcode Order ID.')" class="text-[10px] px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold">Template: Siap Pickup</button>
+                                    <button type="button" onclick="insertStaffQuickReply('Pengajuan refund Anda sudah kami terima dan sedang diteruskan ke tim verifikasi.')" class="text-[10px] px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-semibold">Template: Refund Diproses</button>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" id="staff-chat-reply-input" required placeholder="Ketik balasan ke pelanggan..." class="flex-1 px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
+                                        <i class="fa-solid fa-paper-plane mr-1"></i> Kirim
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- STAFF PAGE 5: REVIEWS -->
+                <section id="page-staff-reviews" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Daftar Ulasan Pelanggan (Read-Only)</h1>
+                        <p class="text-sm text-slate-500">Pantau umpan balik kualitas rasa dan layanan berdasarkan Order ID terverifikasi.</p>
+                    </div>
+                    <div id="staff-reviews-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
+
+                <!-- SUPER ADMIN PAGES -->
+                <section id="page-sa-overview" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <div class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full mb-1">
+                            <i class="fa-solid fa-shield-halved"></i> Control Panel Super Admin (ROLE_ID: 004)
+                        </div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">System Overview &amp; Arsitektur Full-Stack</h1>
+                        <p class="text-sm text-slate-500">Integrasi Node.js Express Backend API, SMTP 2FA Email, QR/Barcode Pickup, Refund, Live Chat &amp; Skema Database.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <span class="text-xs text-slate-400 font-medium">Backend Runtime</span>
+                            <p class="font-display font-extrabold text-sm text-espresso-900 mt-1">Node.js + Express REST API</p>
+                            <span class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Live &amp; Host-Ready</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <span class="text-xs text-slate-400 font-medium">Autentikasi &amp; Keamanan</span>
+                            <p class="font-display font-extrabold text-sm text-espresso-900 mt-1">HMAC Cookie + 2FA Email + Bcrypt</p>
+                            <span class="text-[11px] text-emerald-600 font-semibold"><i class="fa-solid fa-circle text-[8px] mr-1"></i> Server CAPTCHA Active</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <span class="text-xs text-slate-400 font-medium">Skema Database</span>
+                            <p class="font-display font-extrabold text-sm text-espresso-900 mt-1">10 Entitas (SRS + Revisi)</p>
+                            <span class="text-[11px] text-purple-700 font-semibold">schema.sql Ready</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs">
+                            <span class="text-xs text-slate-400 font-medium">Kepatuhan Privasi</span>
+                            <p class="font-display font-extrabold text-sm text-espresso-900 mt-1">UU PDP No. 27/2022</p>
+                            <span class="text-[11px] text-emerald-600 font-semibold">Guest Invoice Non-Essential</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-display font-bold text-base text-espresso-900">Arsitektur Entitas Basis Data (SRS + Fitur Revisi)</h2>
+                            <button onclick="openDocsModal()" class="text-xs font-bold text-purple-700 hover:underline">Buka Kamus Data Lengkap &rarr;</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">1. roles</div><p class="text-slate-500 mt-1">001–004 RBAC</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">2. users</div><p class="text-slate-500 mt-1"><code>email_verified_at</code>, <code>dp</code></p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">3. email_verif</div><p class="text-slate-500 mt-1">2FA OTP sebelum akun dibuat</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">4. categories</div><p class="text-slate-500 mt-1">Dynamic CRUD kategori</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">5. products</div><p class="text-slate-500 mt-1">Item katalog fleksibel</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">6. orders</div><p class="text-slate-500 mt-1"><code>pickup_code</code> QR/Barcode</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">7. order_items</div><p class="text-slate-500 mt-1">Cup, Sugar, Ice, Qty</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">8. reviews</div><p class="text-slate-500 mt-1">Identity Masking</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">9. refund_req</div><p class="text-slate-500 mt-1">Workflow refund</p></div>
+                            <div class="p-3 rounded-xl bg-slate-50 border"><div class="font-mono font-bold text-purple-800">10. live_chat</div><p class="text-slate-500 mt-1">CS, Account &amp; Feedback</p></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-sa-users" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Manajemen Role &amp; Pengguna</h1>
+                            <p class="text-sm text-slate-500">Kelola hak akses 4 role sistem, tambah akun Staff/Admin baru, dan audit status verifikasi email.</p>
+                        </div>
+                        <button onclick="openAddUserModal()" class="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-sm transition self-start">
+                            <i class="fa-solid fa-user-plus mr-1.5"></i> Tambah Akun Staff / User
+                        </button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="border-b border-slate-200 text-xs uppercase text-slate-500 bg-slate-50/70">
+                                        <th class="py-3 px-3 rounded-tl-xl">User ID</th>
+                                        <th class="py-3 px-3">Nama Pengguna</th>
+                                        <th class="py-3 px-3">Role</th>
+                                        <th class="py-3 px-3">Email / Kontak</th>
+                                        <th class="py-3 px-3">Email 2FA</th>
+                                        <th class="py-3 px-3">Saldo DP</th>
+                                        <th class="py-3 px-3 rounded-tr-xl text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sa-users-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="page-sa-config" class="page-view hidden space-y-6 fade-in">
+                    <div>
+                        <h1 class="font-display text-2xl font-extrabold text-espresso-900">Maintenance Mode &amp; Konfigurasi Sistem</h1>
+                        <p class="text-sm text-slate-500">Atur status operasional portal pelanggan, parameter Discount Points, timer pembayaran, dan rekening merchant.</p>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h2 class="font-display font-bold text-base text-espresso-900">Status Portal Pelanggan</h2>
+                                <span id="sa-maint-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">ONLINE / NORMAL</span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Jika <strong>Maintenance Mode</strong> diaktifkan, pengunjung Guest dan Member dialihkan ke layar pemeliharaan.
+                            </p>
+                            <button onclick="toggleMaintenanceMode()" id="sa-maint-toggle-btn" class="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                                Aktifkan Mode Maintenance
+                            </button>
+                        </div>
+
+                        <form onsubmit="saveSystemConfig(event)" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs space-y-4 text-sm">
+                            <h2 class="font-display font-bold text-base text-espresso-900 pb-2 border-b border-slate-100">Parameter Bisnis &amp; Pembayaran</h2>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nilai Tukar 1 Discount Point (Rp)</label>
+                                    <input type="number" id="cfg-dp-value" min="10" step="10" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Waktu Pembayaran (Menit)</label>
+                                    <input type="number" id="cfg-timeout-mins" min="5" max="180" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Identitas Merchant QRIS / Rekening Tujuan</label>
+                                    <input type="text" id="cfg-merchant-qris" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                                </div>
+                            </div>
+                            <div class="pt-2 flex justify-end">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition">
+                                    Simpan Konfigurasi Sistem
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <section id="page-sa-audit" class="page-view hidden space-y-6 fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h1 class="font-display text-2xl font-extrabold text-espresso-900">Audit Log Keamanan &amp; Privacy Purge</h1>
+                            <p class="text-sm text-slate-500">Jejak audit autentikasi, verifikasi 2FA, refund, dan pembersihan data Guest kadaluarsa.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="purgeCancelledGuestOrders()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">
+                                <i class="fa-solid fa-broom mr-1.5"></i> Privacy Purge (Hapus Guest Batal)
+                            </button>
+                            <button onclick="factoryResetDemo()" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition">
+                                Reset Data Demo
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr class="border-b border-slate-200 uppercase text-slate-500 bg-slate-50/70">
+                                        <th class="py-3 px-3 rounded-tl-xl">Timestamp</th>
+                                        <th class="py-3 px-3">Aktor / Role</th>
+                                        <th class="py-3 px-3">Kategori Event</th>
+                                        <th class="py-3 px-3 rounded-tr-xl">Deskripsi Aktivitas</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sa-audit-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         FLOATING LIVE CHAT IN-WEB OVERLAY (GUEST 001 & LOGGEDIN_USER 002)
+    ========================================================================== -->
+    <div id="livechat-widget" class="fixed bottom-5 right-5 z-40">
+        <!-- Floating Toggle Button -->
+        <button onclick="toggleLiveChat()" id="livechat-fab" class="flex items-center gap-2.5 px-4 py-3 rounded-full bg-espresso-900 hover:bg-amber-600 text-white shadow-xl border border-amber-400/30 transition transform hover:scale-105">
+            <span class="relative flex h-3 w-3">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+            </span>
+            <i class="fa-solid fa-comments text-base"></i>
+            <span class="font-display font-bold text-xs sm:text-sm">Live Chat</span>
+        </button>
+
+        <!-- Live Chat Overlay Panel -->
+        <div id="livechat-panel" class="hidden fixed bottom-20 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-[400px] h-[560px] max-h-[80vh] bg-white rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden z-50 fade-in">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-espresso-900 to-amber-900 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button id="lc-back-btn" onclick="showLiveChatMenu()" class="hidden w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <div class="w-9 h-9 rounded-xl bg-amber-500 text-espresso-900 flex items-center justify-center font-bold shrink-0">
+                        <i class="fa-solid fa-headset"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-display font-bold text-sm truncate" id="lc-header-title">PrivBrew Live Chat</h3>
+                        <p class="text-[11px] text-amber-200 truncate" id="lc-header-sub">Pelanggan &amp; Guest &harr; Admin/Staff</p>
+                    </div>
+                </div>
+                <button onclick="toggleLiveChat(false)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- View 1: Overlay Service Menu -->
+            <div id="lc-view-menu" class="flex-1 overflow-y-auto p-4 space-y-4 bg-cream-50/50">
+                <div class="p-3 rounded-2xl bg-white border border-amber-200/80 text-xs text-slate-600">
+                    Halo <strong id="lc-user-greeting" class="text-espresso-900">Pelanggan 01</strong>! Pilih kategori layanan di bawah ini untuk memulai chat langsung dengan Admin/Staff kami:
+                </div>
+
+                <!-- 1. Customer Service (4 Templates) -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 space-y-2.5 shadow-2xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center text-xs"><i class="fa-solid fa-mug-hot"></i></span>
+                        <div>
+                            <h4 class="font-display font-bold text-xs text-espresso-900">1. Customer Service</h4>
+                            <p class="text-[10px] text-slate-500">Pilih template kendala atau cek progress pesanan</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="selectChatTemplate('customer_service', 'Refund Chat')" class="p-2.5 rounded-xl border border-rose-200 bg-rose-50/60 hover:bg-rose-100/70 text-left transition">
+                            <div class="text-xs font-bold text-rose-800"><i class="fa-solid fa-rotate-left mr-1"></i> Refund Chat</div>
+                            <div class="text-[10px] text-rose-600 mt-0.5">Tanya/proses refund</div>
+                        </button>
+                        <button onclick="selectChatTemplate('customer_service', 'Complain')" class="p-2.5 rounded-xl border border-orange-200 bg-orange-50/60 hover:bg-orange-100/70 text-left transition">
+                            <div class="text-xs font-bold text-orange-800"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Complain</div>
+                            <div class="text-[10px] text-orange-600 mt-0.5">Keluhan rasa/layanan</div>
+                        </button>
+                        <button onclick="selectChatTemplate('customer_service', 'General Chat')" class="p-2.5 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100/70 text-left transition">
+                            <div class="text-xs font-bold text-amber-900"><i class="fa-solid fa-message mr-1"></i> General Chat</div>
+                            <div class="text-[10px] text-amber-700 mt-0.5">Pertanyaan umum</div>
+                        </button>
+                        <button onclick="selectChatTemplate('customer_service', 'Tanya Status Progress')" class="p-2.5 rounded-xl border border-blue-200 bg-blue-50/70 hover:bg-blue-100/70 text-left transition">
+                            <div class="text-xs font-bold text-blue-800"><i class="fa-solid fa-magnifying-glass-location mr-1"></i> Progress Pesanan</div>
+                            <div class="text-[10px] text-blue-600 mt-0.5">Refer ke Order ID verified</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Account Service -->
+                <button onclick="selectChatTemplate('account_service', 'Account Service')" class="w-full bg-white hover:bg-purple-50/60 rounded-2xl border border-slate-200 hover:border-purple-300 p-3.5 flex items-center gap-3 text-left transition shadow-2xs">
+                    <span class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-user-gear"></i>
+                    </span>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-display font-bold text-xs text-espresso-900">2. Account Service</h4>
+                        <p class="text-[11px] text-slate-500">Isu akun website (2FA Email, Login, Password, Saldo DP, Privasi).</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                </button>
+
+                <!-- 3. Feedback / Saran / Pesan -->
+                <button onclick="selectChatTemplate('feedback', 'Feedback / Saran / Pesan')" class="w-full bg-white hover:bg-emerald-50/60 rounded-2xl border border-slate-200 hover:border-emerald-300 p-3.5 flex items-center gap-3 text-left transition shadow-2xs">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-lightbulb"></i>
+                    </span>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-display font-bold text-xs text-espresso-900">3. Feedback / Saran / Pesan</h4>
+                        <p class="text-[11px] text-slate-500">Berikan kritik, saran menu baru, atau pesan untuk tim PrivBrew.</p>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                </button>
+
+                <!-- Existing Threads -->
+                <div class="space-y-2 pt-1">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">Riwayat Percakapan Anda</h4>
+                    <div id="lc-threads-history" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- View 2: Compose New Chat From Template -->
+            <form id="lc-view-compose" onsubmit="submitNewLiveChat(event)" class="hidden flex-1 flex flex-col p-4 space-y-3 overflow-y-auto bg-white">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                    <div class="text-[10px] font-bold uppercase text-amber-800" id="lc-compose-group-label">Customer Service</div>
+                    <div class="font-display font-bold text-sm text-espresso-900" id="lc-compose-template-label">Template</div>
+                </div>
+
+                <!-- Order ID Verification Box (Shown for CS templates, highlighted for Progress & Refund) -->
+                <div id="lc-order-ref-box" class="space-y-1.5">
+                    <label class="block text-xs font-semibold text-slate-700">
+                        Referensi Order ID Terverifikasi <span id="lc-order-req-label" class="text-slate-400 font-normal">(Opsional)</span>
+                    </label>
+                    <div class="flex gap-1.5">
+                        <input type="text" id="lc-order-id-input" placeholder="Contoh: INV-202611-0002 atau PB-..." class="flex-1 px-3 py-2 text-xs font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <button type="button" onclick="verifyOrderForLiveChat()" class="px-3 py-2 rounded-xl bg-espresso-900 hover:bg-amber-600 text-white text-xs font-bold transition shrink-0">
+                            Cek ID
+                        </button>
+                    </div>
+                    <div id="lc-quick-orders" class="flex flex-wrap gap-1"></div>
+                    <div id="lc-order-verify-result" class="text-[11px]"></div>
+                </div>
+
+                <div class="flex-1 flex flex-col">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pesan Anda</label>
+                    <textarea id="lc-compose-message" required rows="4" class="w-full flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" placeholder="Tulis pesan Anda..."></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">
+                    <i class="fa-solid fa-paper-plane mr-1"></i> Mulai Live Chat dengan Admin/Staff
+                </button>
+            </form>
+
+            <!-- View 3: Active Thread Messages -->
+            <div id="lc-view-thread" class="hidden flex-1 flex flex-col overflow-hidden">
+                <div id="lc-thread-meta" class="px-4 py-2 bg-cream-50 border-b border-slate-100 text-[11px] flex items-center justify-between"></div>
+                <div id="lc-thread-messages" class="flex-1 p-3.5 overflow-y-auto space-y-2.5 bg-cream-50/30"></div>
+                <form onsubmit="sendCustomerChatReply(event)" class="p-3 border-t border-slate-100 bg-white flex gap-2">
+                    <input type="text" id="lc-reply-input" required placeholder="Ketik balasan..." class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-espresso-900 hover:bg-amber-600 text-white text-xs font-bold transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODALS
+    ========================================================================== -->
+
+    <!-- MODAL 1: CUSTOMIZE & ADD TO CART -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="relative h-36 bg-gradient-to-br from-amber-100 via-cream-100 to-amber-200 flex items-center justify-center overflow-hidden">
+                <div id="cm-illustration" class="w-24 h-24 flex items-center justify-center"></div>
+                <button onclick="closeCustomModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-700 flex items-center justify-center shadow-xs transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <span id="cm-category-badge" class="absolute bottom-3 left-4 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-espresso-900 text-amber-300">Kategori</span>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-4">
+                <div>
+                    <div class="flex items-start justify-between gap-2">
+                        <h3 id="cm-title" class="font-display font-extrabold text-lg text-espresso-900">Nama Item</h3>
+                        <span id="cm-base-price" class="font-bold text-amber-700 text-base">Rp 0</span>
+                    </div>
+                    <p id="cm-desc" class="text-xs text-slate-500 mt-1 leading-relaxed"></p>
+                </div>
+
+                <div id="cm-drink-options" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ukuran Gelas (Cup Size)</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="selectCustomOption('size', 'Medium')" data-opt-size="Medium" class="cm-opt-size py-2 px-3 rounded-xl border text-xs font-bold transition">Medium (Regular)</button>
+                            <button type="button" onclick="selectCustomOption('size', 'Large')" data-opt-size="Large" class="cm-opt-size py-2 px-3 rounded-xl border text-xs font-bold transition">Large (+Rp 3.000)</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Sugar Level</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="selectCustomOption('sugar', 'Normal Sugar')" data-opt-sugar="Normal Sugar" class="cm-opt-sugar py-2 px-2 rounded-xl border text-xs font-semibold transition">Normal</button>
+                            <button type="button" onclick="selectCustomOption('sugar', 'Less Sugar')" data-opt-sugar="Less Sugar" class="cm-opt-sugar py-2 px-2 rounded-xl border text-xs font-semibold transition">Less Sugar</button>
+                            <button type="button" onclick="selectCustomOption('sugar', 'No Sugar')" data-opt-sugar="No Sugar" class="cm-opt-sugar py-2 px-2 rounded-xl border text-xs font-semibold transition">No Sugar</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ice Level</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="selectCustomOption('ice', 'Normal Ice')" data-opt-ice="Normal Ice" class="cm-opt-ice py-2 px-2 rounded-xl border text-xs font-semibold transition">Normal</button>
+                            <button type="button" onclick="selectCustomOption('ice', 'Less Ice')" data-opt-ice="Less Ice" class="cm-opt-ice py-2 px-2 rounded-xl border text-xs font-semibold transition">Less Ice</button>
+                            <button type="button" onclick="selectCustomOption('ice', 'No Ice')" data-opt-ice="No Ice" class="cm-opt-ice py-2 px-2 rounded-xl border text-xs font-semibold transition">No Ice</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+                    <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden">
+                        <button type="button" onclick="changeCustomQty(-1)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold">-</button>
+                        <span id="cm-qty" class="w-9 text-center text-sm font-bold text-espresso-900">1</span>
+                        <button type="button" onclick="changeCustomQty(1)" class="w-9 h-9 flex items-center justify-center text-slate-600 hover:bg-slate-100 font-bold">+</button>
+                    </div>
+                    <button type="button" onclick="confirmAddToCart()" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-between">
+                        <span>Tambah Pesanan</span>
+                        <span id="cm-total-price">Rp 0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: TRANSFER DETAILS, QR & BARCODE PICKUP PASS -->
+    <div id="transfer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="bg-espresso-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Transfer Details, Status &amp; QR Pickup</span>
+                    <h3 id="tm-invoice" class="font-display font-extrabold text-lg">INV-202611-0001</h3>
+                </div>
+                <button onclick="closeTransferModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="tm-body" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto text-sm"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: REFUND REQUEST MODAL -->
+    <div id="refund-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="px-6 py-4 bg-rose-700 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-rose-200 font-bold">Pengajuan Refund</span>
+                    <h3 id="rf-invoice-title" class="font-display font-extrabold text-base">INV-...</h3>
+                </div>
+                <button onclick="closeRefundModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="submitRefundForm(event)" class="p-6 space-y-4 text-sm">
+                <input type="hidden" id="rf-invoice">
+                <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex justify-between">
+                    <span>Nominal Maksimal Refund:</span>
+                    <strong id="rf-amount-label">Rp 0</strong>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Alasan Pengajuan Refund</label>
+                    <select id="rf-reason-cat" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white text-xs">
+                        <option value="Pesanan salah / tidak sesuai kustomisasi">Pesanan salah / tidak sesuai kustomisasi</option>
+                        <option value="Kualitas minuman kurang baik / rusak">Kualitas minuman kurang baik / rusak</option>
+                        <option value="Pesanan terlalu lama / belum diterima">Pesanan terlalu lama / belum diterima</option>
+                        <option value="Double payment / kelebihan bayar">Double payment / kelebihan bayar</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Detail Penjelasan <span class="text-rose-500">*</span></label>
+                    <textarea id="rf-reason-detail" rows="3" required minlength="5" placeholder="Jelaskan kendala yang Anda alami..." class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Pengembalian Dana</label>
+                    <select id="rf-method" onchange="toggleRefundAccountBox()" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white text-xs">
+                        <option value="Transfer Bank / E-Wallet">Transfer Bank / E-Wallet (GoPay, OVO, DANA, BCA)</option>
+                        <option value="Konversi ke Discount Points (DP)" id="rf-opt-dp">Konversi ke Discount Points (DP Member)</option>
+                    </select>
+                </div>
+                <div id="rf-account-box">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Rekening / E-Wallet Tujuan <span class="text-rose-500">*</span></label>
+                    <input type="text" id="rf-account" placeholder="Contoh: BCA 12345678 a.n. Budi / GoPay 0812xxx" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
+                    Kirim Pengajuan Refund
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: ADMIN ADD / EDIT CATEGORY -->
+    <div id="category-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="cf-modal-title" class="font-display font-bold text-base text-espresso-900">Tambah Kategori Baru</h3>
+                <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveCategoryForm(event)" class="p-6 space-y-4 text-sm">
+                <input type="hidden" id="cf-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kategori</label>
+                    <input type="text" id="cf-name" required oninput="autoFillCategorySlug()" placeholder="Contoh: Signature Mocktail / Pastry" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Slug URL</label>
+                        <input type="text" id="cf-slug" required placeholder="signature-mocktail" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl font-mono text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Ikon Kategori</label>
+                        <select id="cf-icon" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white text-xs">
+                            <option value="fa-mug-hot">Mug Kopi (fa-mug-hot)</option>
+                            <option value="fa-leaf">Daun Teh (fa-leaf)</option>
+                            <option value="fa-glass-water">Gelas / Boba (fa-glass-water)</option>
+                            <option value="fa-martini-glass-citrus">Mocktail / Segar</option>
+                            <option value="fa-cookie-bite">Pastry / Snack</option>
+                            <option value="fa-ice-cream">Dessert / Cream</option>
+                            <option value="fa-bolt">Energy / Signature</option>
+                            <option value="fa-box-open">Merch / Biji Kopi</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Warna Utama SVG</label>
+                        <input type="color" id="cf-color" value="#78350F" class="w-full h-10 p-1 border border-slate-200 rounded-xl cursor-pointer">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Warna Aksen</label>
+                        <input type="color" id="cf-accent" value="#FDE68A" class="w-full h-10 p-1 border border-slate-200 rounded-xl cursor-pointer">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat</label>
+                    <input type="text" id="cf-desc" placeholder="Deskripsi kategori untuk katalog..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs">
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">Simpan Kategori</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: ADMIN ADD / EDIT ANY CATALOG ITEM -->
+    <div id="product-form-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="pf-modal-title" class="font-display font-bold text-base text-espresso-900">Tambah Item Katalog</h3>
+                <button onclick="closeProductModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveProductForm(event)" class="p-6 space-y-3.5 text-sm max-h-[82vh] overflow-y-auto">
+                <input type="hidden" id="pf-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Item / Minuman / Produk</label>
+                    <input type="text" id="pf-name" required placeholder="Contoh: Aren Oat Latte / Croissant Butter / Tumbler" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                        <select id="pf-category" required class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Dasar (Rp)</label>
+                        <input type="number" id="pf-price" required min="1000" step="500" placeholder="22000" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Label / Badge <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                        <input type="text" id="pf-badge" placeholder="Misal: Best Seller / New / Promo" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Warna Ilustrasi SVG</label>
+                        <div class="flex gap-2">
+                            <input type="color" id="pf-color" value="#78350F" class="w-1/2 h-9 p-0.5 border border-slate-200 rounded-xl cursor-pointer">
+                            <input type="color" id="pf-accent" value="#FDE68A" class="w-1/2 h-9 p-0.5 border border-slate-200 rounded-xl cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Gambar Kustom (URL atau Upload Foto Produk) <span class="text-slate-400 font-normal">(Opsional)</span></label>
+                    <input type="text" id="pf-image-url" placeholder="https://... atau upload file di bawah (kosongkan untuk SVG Cup)" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs mb-1.5">
+                    <input type="file" id="pf-image-file" accept="image/*" onchange="handleProductImageUpload(this)" class="w-full text-xs text-slate-500 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi &amp; Komposisi</label>
+                    <textarea id="pf-desc" rows="2" required placeholder="Deskripsi lengkap produk..." class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-xs"></textarea>
+                </div>
+                <div class="space-y-2 pt-1">
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                        <input type="checkbox" id="pf-allow-custom" checked class="rounded text-blue-600">
+                        <span>Aktifkan kustomisasi minuman (Cup Size, Sugar Level, Ice Level)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
+                        <input type="checkbox" id="pf-available" checked class="rounded text-blue-600">
+                        <span>Stok Tersedia (Available di Katalog)</span>
+                    </label>
+                </div>
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition">Simpan ke Katalog</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: STAFF PICKUP QR/BARCODE SCANNER -->
+    <div id="pickup-scanner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="px-6 py-4 bg-espresso-900 text-white flex items-center justify-between">
+                <h3 class="font-display font-bold text-base"><i class="fa-solid fa-qrcode mr-2 text-amber-400"></i>Verifikasi QR / Barcode Pickup Gerai</h3>
+                <button onclick="closePickupScannerModal()" class="text-white/70 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4 text-sm">
+                <p class="text-xs text-slate-600">Masukkan atau scan kode Barcode (<code>PB-...</code>), payload QR, atau Order ID (<code>INV-...</code>) dari pelanggan yang mengambil pesanan di gerai.</p>
+                <div class="flex gap-2">
+                    <input type="text" id="scanner-code-input" placeholder="PB-202611-0001-7K2M / INV-..." class="flex-1 px-3.5 py-2 text-xs font-mono uppercase border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    <button type="button" onclick="lookupPickupCode()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Cek</button>
+                </div>
+                <div id="scanner-result-box" class="text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: SUPER ADMIN ADD USER -->
+    <div id="add-user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-display font-bold text-base text-espresso-900">Tambah Akun Pengguna / Staff</h3>
+                <button onclick="closeAddUserModal()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveNewUserBySuperAdmin(event)" class="p-6 space-y-4 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap</label>
+                    <input type="text" id="au-name" required placeholder="Contoh: Rijaly Kasir" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Pilih Role</label>
+                    <select id="au-role" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-white">
+                        <option value="Admin">003 &bull; Admin (Staff Operasional)</option>
+                        <option value="LoggedIn_User">002 &bull; LoggedIn_User (Member)</option>
+                        <option value="SuperAdmin">004 &bull; SuperAdmin</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Email Login</label>
+                    <input type="email" id="au-email" required placeholder="rijaly@privbrew.id" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password Awal</label>
+                    <input type="text" id="au-pass" required value="staff123" class="w-full px-3.5 py-2 border border-slate-200 rounded-xl">
+                </div>
+                <div class="pt-2 flex justify-end">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition">Simpan Akun Baru</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 8: DEMO MAILBOX INSPECTOR (FOR 2FA TESTING WITHOUT EXTERNAL SMTP) -->
+    <div id="demo-mailbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-100 fade-in">
+            <div class="px-6 py-4 bg-amber-700 text-white flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-200 font-bold">SMTP Fallback Inspector</span>
+                    <h3 class="font-display font-bold text-base">Kotak Masuk Verifikasi Email (2FA)</h3>
+                </div>
+                <button onclick="closeDemoMailboxModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="demo-mailbox-list" class="p-5 max-h-[65vh] overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 9: CROSS-REFERENCE SRS & DOKUMEN -->
+    <div id="docs-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-100 my-auto fade-in">
+            <div class="bg-espresso-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Cross-Reference Akademik &amp; Teknis</span>
+                    <h3 class="font-display font-extrabold text-lg">Referensi Materi, Dokumen SRS v1.1 &amp; Revisi</h3>
+                </div>
+                <button onclick="closeDocsModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="flex border-b border-slate-200 bg-cream-50 px-4 overflow-x-auto text-xs font-bold">
+                <button onclick="switchDocsTab('draft')" id="doc-tab-draft" class="doc-tab-btn py-3 px-4 border-b-2 border-amber-600 text-amber-800 whitespace-nowrap">1. Konsep &amp; Revisi</button>
+                <button onclick="switchDocsTab('srs')" id="doc-tab-srs" class="doc-tab-btn py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">2. Spesifikasi SRS</button>
+                <button onclick="switchDocsTab('db')" id="doc-tab-db" class="doc-tab-btn py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">3. Kamus Data</button>
+                <button onclick="switchDocsTab('uupdp')" id="doc-tab-uupdp" class="doc-tab-btn py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">4. UU PDP No. 27/2022</button>
+            </div>
+            <div id="docs-modal-body" class="p-6 max-h-[68vh] overflow-y-auto text-xs sm:text-sm text-slate-700 space-y-4 leading-relaxed"></div>
+        </div>
+    </div>
+
+    <script src="/js/barcode.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

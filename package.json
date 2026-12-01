@@ -1,0 +1,36 @@
+{
+  "name": "privbrew-web",
+  "version": "2.0.0",
+  "description": "PrivBrew — Privacy-Focused Drink Catalog, Ordering, Email 2FA, Refund & Live Chat Web Application",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node tests/api.test.js",
+    "export:figma": "node scripts/export-figma.js",
+    "build:html": "node scripts/build-standalone.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "privbrew",
+    "privacy-focused",
+    "e-commerce",
+    "beverage-ordering",
+    "uu-pdp",
+    "rbac"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "nodemailer": "^6.9.16",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "dom-to-svg": "^0.12.2",
+    "puppeteer-core": "^25.19.0"
+  }
+}

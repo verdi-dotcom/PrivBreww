@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: privbrew-web
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_EMAIL_PREVIEW
+        value: "true"
